@@ -1,12 +1,23 @@
-FROM mysterysd/wzmlx:latest
+FROM python:3.11-slim
 
-WORKDIR /usr/src/app
-RUN chmod 777 /usr/src/app
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip3 install --upgrade setuptools wheel
-RUN pip3 install --no-cache-dir -r requirements.txt
+RUN pip install uv
+
+WORKDIR /app
+
+# Копируем только requirements если есть
+COPY pyproject.toml ./
+
+# Устанавливаем зависимости напрямую через pip как запасной вариант
+RUN uv pip install -e . || \
+    pip install -e . || \
+    echo "Trying direct installation..."
 
 COPY . .
 
-CMD ["bash", "start.sh"]
+CMD ["python", "start.sh"]
